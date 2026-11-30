@@ -2,7 +2,7 @@
 
 ## Executive summary
 
-On 1,000 WorldSpeech (`en_us`) samples, adding spaCy-extracted entities reduced corpus WER from 12.70% to 12.32% (−0.379 percentage points; −2.99% relative) and corpus CER from 8.12% to 7.85% (−0.272 pp; −3.35% relative). The perfect-transcription rate increased from 22.2% to 23.5%. This is a small but consistent aggregate gain, not a universal improvement: WER improved on 88 samples, was unchanged on 867, and worsened on 45. Because the setup uses entities from the reference transcript, it measures oracle context rather than a deployable NER+ASR system.
+On 1,000 WorldSpeech (`en_us`) samples, adding spaCy-extracted entities reduced corpus WER from 12.70% to 12.32% (−0.379 percentage points; −2.99% relative) and corpus CER from 8.12% to 7.85% (−0.272 pp; −3.35% relative). The perfect-transcription rate (WER = 0, our accuracy proxy) increased from 22.2% to 23.5%. This is a small but consistent aggregate gain, not a universal improvement: WER improved on 88 samples, was unchanged on 867, and worsened on 45. Because the setup uses entities from the reference transcript, it measures oracle context rather than a deployable NER+ASR system.
 
 ## Experimental setup
 
@@ -31,14 +31,40 @@ On 1,000 WorldSpeech (`en_us`) samples, adding spaCy-extracted entities reduced 
 
 The number of aligned reference words (`N`) is 25,579 in both conditions. Overall, word errors (substitutions + deletions + insertions) decreased by 97, mainly because of fewer substitutions; insertions increased slightly. In the paired CSV analysis, WER improved in 88/1,000 cases (8.8%), worsened in 45 (4.5%), and was unchanged in 867 (86.7%). For CER, it improved in 94, worsened in 44, and was unchanged in 862.
 
+## Effect by context availability (NER diagnostic)
+
+The aggregate numbers mix items that received an entity prompt with items that received none. Following the lab's grouped diagnostic, the paired CSV was split on the non-empty `entities` column:
+
+| Group | n | Mean WER no → with ctx | Δ WER | Mean CER no → with ctx | Perfect (WER = 0) | Improved / degraded / unchanged |
+|---|---:|---:|---:|---:|---:|---:|
+| All items | 1,000 | 0.1696 → 0.1658 | −0.0039 | 0.1264 → 0.1244 | 222 → 235 | 88 / 45 / 867 |
+| ≥1 entity | 759 (75.9%) | 0.1460 → 0.1409 | **−0.0051** | 0.1042 → 0.1014 | 153 → 166 | 88 / 45 / 626 |
+| No entity | 241 (24.1%) | 0.2442 → 0.2442 | 0.0000 | 0.1966 → 0.1966 | 69 → 69 | 0 / 0 / 241 |
+
+All 241 no-entity prediction pairs are identical: `extract_entities()` returns `None` and both conditions call the model with `prompt=None`. Every improvement and degradation therefore occurs in the entity-bearing 75.9% of the test set, and the all-items mean dilutes the intervention effect by roughly a quarter. On the entity subset, the paired mean ΔWER is −0.0051 with a normal-approximation 95% interval of [−0.0089, −0.0013]; the median ΔWER is 0, so the gain is an average effect, not a per-item guarantee. The entity-bearing items are also easier at baseline (14.60% vs. 24.42% WER), most likely because longer, more formal utterances both contain more names and transcribe better; the subgroup comparison is therefore descriptive, not causal.
+
+**NER yield:** 75.9% of references yield at least one entity (mean 2.28 entities per entity-bearing item, 1.73 across all items). This is the ceiling for how often entity pre-conditioning can be applied at all; in practice only 133/759 (17.5%) of those items changed. The lab's casing diagnostic (uppercase share of labels) cannot be reconstructed because the CSV stores normalized lowercase labels.
+
+A dose–response breakdown shows that the benefit is concentrated in items with multiple entities:
+
+| Entities in prompt | n | Mean Δ WER | Items with changed WER |
+|---|---:|---:|---:|
+| 1 | 295 | +0.0005 | 19 |
+| 2 | 217 | −0.0080 | 38 |
+| 3 | 119 | −0.0095 | 29 |
+| 4+ | 128 | −0.0088 | 47 |
+
 ## Error analysis and examples
 
 The following text and error values are normalized as they appear in `predictions.csv`.
+
+**Common error kinds.** Applying the lab's entity-containment test (an entity counts as recognized only when every word of it appears in the prediction) to the 133 rows whose WER changed gives: `entity_substitution` 96 rows, `other` 35, `short_reference_mismatch` 1, `number_format` 1. The categories are heuristic and assigned in that priority order; a row counted as `entity_substitution` may have been corrected *or* broken by the context. The most frequently missed entities include `000` (18 rows), `speaker` (13), `america` (7), `5 minutes` (6) and `10` (4). Several extracted "entities" are numbers or common words rather than names of people or places, which further limits how much name pre-conditioning can help.
 
 **Entities corrected or helped by context**
 
 - `us_en_20201117_0884` — **Reference:** “missouri representative huffman representative thompson representative lamalfa from california”. **No-context prediction:** “of missouri representative huffman representative thompson representative la la mafa of california”. **Context prediction:** “missouri representative huffman representative thompson representative la lamalfa of california”. **Entities:** `Missouri, Representative Huffman, LaMalfa, California`. WER falls from 0.5556 to 0.2222: the surname is recovered, though other errors remain.
 - `us_en_20171010_0356` — **Reference:** “of student loans out there nearly 900 billion of that 13 trillion”. **No-context prediction:** “of student loans out there nearly nine hundred billion of that one point three trillion”. **Context prediction:** “of student loans out there nearly 900 billion of that 13 trillion”. **Entities:** `Nearly $900 billion, $1.3 trillion`. WER falls from 0.4167 to 0.0.
+- `us_en_20170112_1434` — **Reference:** “average income is around 17000 per capita inflation is 40”. **No-context prediction:** “average income around seventeen thousand dollars per capita inflation four point”. **Context prediction:** “average income around 17000 per capita inflation 40”. **Entities:** `around $17,000, 4.0`. WER falls from 0.6 to 0.2: the digits are recovered verbatim. This is one of the largest paired improvements (−0.4).
 - `us_en_20250714_0461` — **Reference:** “s 1596 to rename the anahuac national wildlife refuge located in the state of texas as the jocelyn nungaray national wildlife refuge”. **No-context prediction:** “senate 1596 an act to rename the anahuac national wildlife refuge located in the state of texas as the jocelyn nungarrete national wildlife refuge”. **Context prediction:** “senate one thousand five hundred and ninety six an act to rename the anahuac national wildlife refuge located in the state of texas as the jocelyn nungaray national wildlife refuge”. **Entities:** `1596, the Anahuac National Wildlife Refuge, the State of Texas, the ``Jocelyn Nungaray National Wildlife Refuge''`. The surname is corrected, but expanding the number and adding words raises overall WER from 0.1818 to 0.4545.
 
 **Persistent phonetic errors and regressions**
@@ -50,6 +76,30 @@ The following text and error values are normalized as they appear in `prediction
 
 - `us_en_20180314_0345` has the short reference “for 5 minutes”. Without context, the model produces a long response beginning “well thank you mr speaker…” (WER 11.6667); with the `5 minutes` context, it prepends “for five minutes” but retains the long remainder (WER 12.3333). The short reference makes the WER extreme when the output is misaligned; context does not resolve the mismatch.
 - `us_en_20211209_0522` also has WER 10.5 in both conditions: the reference is “the recognition”, while the much longer transcription begins “seek recognition designated by miss underwood…”. These are mismatches against the reference; without listening to the audio, they cannot be confidently attributed to model hallucination.
+
+## Limitations
+
+- **Oracle context:** entities are extracted from the reference transcript, not from audio or a deployable upstream NER. The numbers are an upper bound on this prompting strategy.
+- **Scope:** only WorldSpeech `en_us` is evaluated.
+- **NER model version:** `src/model.py` requests `en_core_web_trf` with an `en_core_web_sm` fallback, but the run did not record which model was installed. The saved results do not identify it.
+- **Casing diagnostic unavailable:** spaCy relies on capitalization, but the CSV stores normalized lowercase labels, so the lab's uppercase-share diagnostic cannot be reproduced post hoc.
+- **Entity quality:** some extracted "entities" are numbers or common words (`000`, `speaker`, `5 minutes`); entity type labels (PERSON/GPE/ORG) were not stored, so results cannot be broken down by entity type without re-running NER.
+- **Metric sensitivity:** the lab6 normalizer removes case and punctuation, so spelling/casing variants are only partially visible; extreme WER values (up to 12.33) come from references of only a few words paired with much longer outputs.
+
+## Reproducibility
+
+Protocol (frozen before the run): `Qwen/Qwen3-ASR-1.7B-hf`, greedy decoding, `max_new_tokens=256`, language `en`, seed 42; WorldSpeech `en_us` `test`, non-empty transcript, `dnsmos_ovr >= 3.0`, duration 3–15 s; 1,000 IDs in `data/sample_ids.json`; mono 16 kHz audio; lab6 normalization and `jiwer` WER/CER. SHA-256 hashes of the frozen artifacts:
+
+| File | SHA-256 |
+|---|---|
+| `configs/eval_config.yaml` | `b753e0bc7c47e498534ee84c850d2123f309abedb5b947759e3e186f04ed7a53` |
+| `src/evaluate.py` | `d75ba7183bbee41eda9db3cb3e97bea4ccc3cd068c1a00210cd65b1998128070` |
+| `src/model.py` | `2bf21f1a7e40cae590a08df858fc7ce491a59ea86d433526de33d7b27a75b1f5` |
+| `src/metrics.py` | `e3fbed8a97e16f9d49876efb4f830428ef65fafd0d579fc06141f4f70a36f2b0` |
+| `src/dataset.py` | `bfbe92c4101b0d41d0e8d2ec00043a1cbe3d2aaf812fd89b17689bee03c834d8` |
+| `data/sample_ids.json` | `6dd567b1a1a86190183b8bb15a2edaf48ce60294b55eae289a1144686cff7de6` |
+
+The subgroup, taxonomy, and yield diagnostics are reproducible with `python3 scripts/analyze_errors.py`, which reads only `results/step2_baseline/baseline_en_qwen3_asr/predictions.csv` and writes `results/step2_baseline/error_analysis.json`.
 
 ## Technical conclusions and next steps
 
@@ -66,6 +116,6 @@ For the entity-preconditioned fine-tuning phase:
 
 - `results/step2_baseline/baseline_en_qwen3_asr/metrics_summary.json` — `samples: 1000` metadata and aggregate metrics.
 - `results/step2_baseline/baseline_en_qwen3_asr/predictions.csv` — 1,000 paired predictions, entities, references, and per-sample WER/CER.
+- `results/step2_baseline/error_analysis.json` — subgroup stats, NER yield, entity-count buckets, error-kind counts, ranked missed entities, and top improved/degraded items.
+- `scripts/analyze_errors.py` — stdlib-only reproduction of the diagnostics (adapted from `mmai_06/03_evaluation_granite.ipynb` cell 9, `mmai_08/01_extract_problem_words.ipynb` cells 6/8, and `lab_06/lab06_asr_ner_eval.ipynb` cells 18–20).
 - `configs/eval_config.yaml`, `src/dataset.py`, `src/model.py`, and `src/evaluate.py` — pipeline configuration and behavior.
-
-No separate entity or error files were found; entities and examples were analyzed from the CSV columns.

@@ -1,0 +1,443 @@
+{
+  "source": "results/step2_baseline/baseline_en_qwen3_asr/predictions.csv",
+  "subsets": {
+    "all": {
+      "n": 1000,
+      "mean_wer": [
+        0.16963881184779386,
+        0.165779748457189
+      ],
+      "delta_mean_wer": -0.003859063390604874,
+      "delta_wer_95ci_normal_approx": [
+        -0.006770719380888082,
+        -0.0009474074003216664
+      ],
+      "median_wer": [
+        0.08928571428571429,
+        0.08571428571428572
+      ],
+      "mean_cer": [
+        0.12642946844778943,
+        0.12436924699246814
+      ],
+      "delta_mean_cer": -0.0020602214553212955,
+      "perfect_wer_count": [
+        222,
+        235
+      ],
+      "improved": 88,
+      "degraded": 45,
+      "unchanged": 867
+    },
+    "with_entities": {
+      "n": 759,
+      "mean_wer": [
+        0.14595348050152765,
+        0.14086907550731834
+      ],
+      "delta_mean_wer": -0.005084404994209321,
+      "delta_wer_95ci_normal_approx": [
+        -0.00891707173235572,
+        -0.0012517382560629205
+      ],
+      "median_wer": [
+        0.09523809523809523,
+        0.09090909090909091
+      ],
+      "mean_cer": [
+        0.10415498875146292,
+        0.10144059948226493
+      ],
+      "delta_mean_cer": -0.002714389269197995,
+      "perfect_wer_count": [
+        153,
+        166
+      ],
+      "improved": 88,
+      "degraded": 45,
+      "unchanged": 626
+    },
+    "without_entities": {
+      "n": 241,
+      "mean_wer": [
+        0.24423286368105557,
+        0.24423286368105557
+      ],
+      "delta_mean_wer": 0.0,
+      "delta_wer_95ci_normal_approx": [
+        0.0,
+        0.0
+      ],
+      "median_wer": [
+        0.07142857142857142,
+        0.07142857142857142
+      ],
+      "mean_cer": [
+        0.19658021570717457,
+        0.19658021570717457
+      ],
+      "delta_mean_cer": 0.0,
+      "perfect_wer_count": [
+        69,
+        69
+      ],
+      "improved": 0,
+      "degraded": 0,
+      "unchanged": 241
+    }
+  },
+  "without_entity_identical_predictions": 241,
+  "ner_yield": {
+    "items_with_entity": 759,
+    "ratio": 0.759,
+    "entities_per_item_mean_all": 1.731,
+    "entities_per_item_mean_with_entity": 2.280632411067194
+  },
+  "entity_count_buckets": {
+    "1": {
+      "n": 295,
+      "mean_delta_wer": 0.0004899249755470608,
+      "changed": 19
+    },
+    "2": {
+      "n": 217,
+      "mean_delta_wer": -0.008039841507807611,
+      "changed": 38
+    },
+    "3": {
+      "n": 119,
+      "mean_delta_wer": -0.009474065345790145,
+      "changed": 29
+    },
+    "4+": {
+      "n": 128,
+      "mean_delta_wer": -0.008840092773812331,
+      "changed": 47
+    }
+  },
+  "error_kinds_changed_rows": {
+    "counts": {
+      "other": 35,
+      "entity_substitution": 96,
+      "short_reference_mismatch": 1,
+      "number_format": 1
+    },
+    "examples": {
+      "other": {
+        "wav_path": "us_en_20170131_0854",
+        "delta_wer": 0.028571428571428553,
+        "label": "and i would like to thank the gentlewoman from arizona ms mcsally i rise in strong support as a cosponsor of hr 678 the department of homeland security support to fusion centers act of 2017",
+        "pred_without_context": "thank you mr speaker and i like to thank the gentlelady from arizona ms mcsally i rise in strong support and as a cosponsor of hr 678 the department of homeland security support for fusion centers act of 2017",
+        "pred_with_context": "thank you mr speaker and id like to thank the gentlelady from arizona ms mcsally i rise in strong support and as a cosponsor of hr 678 the department of homeland security support for fusion centers act of 2017"
+      },
+      "entity_substitution": {
+        "wav_path": "us_en_20171002_0418",
+        "delta_wer": -0.08333333333333333,
+        "label": "that is why i come to the floor today to urge my colleagues to support the paincapable unborn child protection act which would stop",
+        "pred_without_context": "that is why i come to the floor today to urge my colleagues to support the pain capable unborn child protection act which would stop",
+        "pred_with_context": "that is why i come to the floor today to urge my colleagues to support the paincapable unborn child protection act which would stop"
+      },
+      "short_reference_mismatch": {
+        "wav_path": "us_en_20180314_0345",
+        "delta_wer": 0.6666666666666679,
+        "label": "for 5 minutes",
+        "pred_without_context": "well thank you mr speaker and i thank the gentleman for yielding i thought we were here to debate a rule on the regulation a improvement act as much as i also want to do things",
+        "pred_with_context": "for five minutes well thank you mr speaker and i thank the gentleman for yielding i thought we were here to debate a rule on the regulation a improvement act as much as i also want to do things"
+      },
+      "number_format": {
+        "wav_path": "us_en_20180314_0437",
+        "delta_wer": -0.06060606060606061,
+        "label": "by a former student that wasnt unique but the problem of gun violence in america is a uniquely american problem it is an epidemic it is a complex problem there are many facets",
+        "pred_without_context": "an ar15 assault rifle by a former student—that wasnt unique but the problem of gun violence in america is a uniquely american problem its an epidemic its a complex problem there are many facets",
+        "pred_with_context": "an ar15 assault rifle by a former student that wasnt unique but the problem of gun violence in america is a uniquely american problem its an epidemic its a complex problem there are many facets"
+      }
+    },
+    "note": "Heuristic priority: short reference <=5 words, overgeneration >2x reference length, missed entity, digit mismatch, other."
+  },
+  "problem_entities": [
+    {
+      "entity": "000",
+      "errors_without_context": 18,
+      "errors_with_context": 18,
+      "wav_path": "us_en_20171012_0654",
+      "label": "to instruct the department of the army to start turning those over to the civilian marksmanship program at 10000 a year until the full 100000 has been eliminated from our storage",
+      "pred_without_context": "instruct the department of the army to start turning those over to the civilian marksmanship program ten thousand a year until the full one hundred thousand has been eliminated from our storage",
+      "pred_with_context": "instruct the department of the army to start turning those over to the civilian marksmanship program ten thousand a year until the full one hundred thousand has been eliminated from our storage"
+    },
+    {
+      "entity": "speaker",
+      "errors_without_context": 13,
+      "errors_with_context": 13,
+      "wav_path": "us_en_20200730_0520",
+      "label": "best we can to make life better for the most people we can mr speaker i urge support for the bill and i yield back the balance of my time",
+      "pred_without_context": "best we can to make life better for the most people we can i urge support for the bill and i yield back the balance of my time",
+      "pred_with_context": "best we can to make life better for the most people we can i urge support for the bill and i yield back the balance of my time"
+    },
+    {
+      "entity": "america",
+      "errors_without_context": 7,
+      "errors_with_context": 7,
+      "wav_path": "us_en_20200924_0226",
+      "label": "we will rebuild the greatest economy our nation has ever seen we achieve this by getting americans back to work by ending our dependence on china and by upgrading americas infrastructure",
+      "pred_without_context": "we will rebuild the greatest economy our nation has ever seen we achieve this by getting americans back to work by ending our dependence on china and by upgrading americas infrastructure",
+      "pred_with_context": "we will rebuild the greatest economy our nation has ever seen we achieve this by getting americans back to work by ending our dependence on china and by upgrading americas infrastructure"
+    },
+    {
+      "entity": "5 minutes",
+      "errors_without_context": 6,
+      "errors_with_context": 6,
+      "wav_path": "us_en_20250625_0503",
+      "label": "the gentlewoman is recognized for 5 minutes ms wasserman schultz mr chair i yield to the gentlewoman from ohio ms kaptur who is the distinguished ranking member of the energy and water development subcommittee and the dean of women of the house of representatives ms kaptur",
+      "pred_without_context": "the gentlewoman is recognized for five minutes thank you mr chairman i yield to the gentlewoman from ohio the distinguished ranking member of the energy and water development subcommittee and the dean of women of the house of representatives ms capter",
+      "pred_with_context": "the gentlewoman is recognized for five minutes thank you mr chairman i yield to the gentlewoman from ohio the distinguished ranking member of the energy and water development subcommittee and the dean of women of the house of representatives ms kaptur"
+    },
+    {
+      "entity": "10",
+      "errors_without_context": 4,
+      "errors_with_context": 5,
+      "wav_path": "us_en_20171012_0654",
+      "label": "to instruct the department of the army to start turning those over to the civilian marksmanship program at 10000 a year until the full 100000 has been eliminated from our storage",
+      "pred_without_context": "instruct the department of the army to start turning those over to the civilian marksmanship program ten thousand a year until the full one hundred thousand has been eliminated from our storage",
+      "pred_with_context": "instruct the department of the army to start turning those over to the civilian marksmanship program ten thousand a year until the full one hundred thousand has been eliminated from our storage"
+    },
+    {
+      "entity": "nation",
+      "errors_without_context": 4,
+      "errors_with_context": 4,
+      "wav_path": "us_en_20201204_0160",
+      "label": "since the war on drugs began the nations prison population increased from 300000 to a staggering 22 million people behind bars",
+      "pred_without_context": "the mor act since the war on drugs began the nations prison population increased from 300000 to a staggering 22 million people behind bars",
+      "pred_with_context": "the mor act since the war on drugs began the nations prison population increased from 300000 to a staggering 22 million people behind bars"
+    },
+    {
+      "entity": "1minute",
+      "errors_without_context": 4,
+      "errors_with_context": 4,
+      "wav_path": "us_en_20220608_1501",
+      "label": "the chair will entertain up to 15 requests for 1minute speeches",
+      "pred_without_context": "the chair will now entertain requests for oneminute speeches",
+      "pred_with_context": "the chair will now entertain requests for oneminute speeches"
+    },
+    {
+      "entity": "100",
+      "errors_without_context": 3,
+      "errors_with_context": 3,
+      "wav_path": "us_en_20171012_0654",
+      "label": "to instruct the department of the army to start turning those over to the civilian marksmanship program at 10000 a year until the full 100000 has been eliminated from our storage",
+      "pred_without_context": "instruct the department of the army to start turning those over to the civilian marksmanship program ten thousand a year until the full one hundred thousand has been eliminated from our storage",
+      "pred_with_context": "instruct the department of the army to start turning those over to the civilian marksmanship program ten thousand a year until the full one hundred thousand has been eliminated from our storage"
+    },
+    {
+      "entity": "2",
+      "errors_without_context": 3,
+      "errors_with_context": 3,
+      "wav_path": "us_en_20171002_0463",
+      "label": "the congressional budget office recently reported that approximately 2750 lives per year will be saved through this bill that is 2750 girls and boys daughters and sons brothers and sisters and not medical waste",
+      "pred_without_context": "the congressional budget office recently reported that approximately 2750 lives per year will be saved through this bill thats 2750 girls and boys daughters and sons brothers and sisters—not medical waste",
+      "pred_with_context": "the congressional budget office recently reported that approximately 2750 lives per year will be saved through this bill thats 2750 girls and boys daughters and sons brothers and sisters not medical waste"
+    },
+    {
+      "entity": "300",
+      "errors_without_context": 2,
+      "errors_with_context": 2,
+      "wav_path": "us_en_20240206_0407",
+      "label": "300 dead americans every day from fentanyl poisoning is more than just a policy difference it is murder today in my own office",
+      "pred_without_context": "three hundred dead americans every day from fentanyl poisoning is more than just a policy difference its murder today in my own office",
+      "pred_with_context": "three hundred dead americans every day from fentanyl poisoning is more than just a policy difference its murder today in my own office"
+    },
+    {
+      "entity": "2025",
+      "errors_without_context": 2,
+      "errors_with_context": 0,
+      "wav_path": "us_en_20250623_0001",
+      "label": "pursuant to the order of the house of january 3 2025 the chair will now recognize members from lists submitted by the majority and minority leaders for morninghour debate",
+      "pred_without_context": "pursuant to the order of the house of january third twenty twentyfive the chair will now recognize members from lists submitted by the majority and minority leader for morning hour debate",
+      "pred_with_context": "pursuant to the order of the house of january 3 2025 the chair will now recognize members from lists submitted by the majority and minority leader for morning hour debate"
+    },
+    {
+      "entity": "fbi",
+      "errors_without_context": 2,
+      "errors_with_context": 2,
+      "wav_path": "us_en_20180412_0106",
+      "label": "mr speaker on monday morning the fbis raid of donald trumps personal attorney triggered another trump meltdown",
+      "pred_without_context": "mr speaker on monday morning the fbis raid of donald trumps personal attorney triggered another trump meltdown",
+      "pred_with_context": "mr speaker on monday morning the fbis raid of donald trumps personal attorney triggered another trump meltdown"
+    },
+    {
+      "entity": "state",
+      "errors_without_context": 2,
+      "errors_with_context": 1,
+      "wav_path": "us_en_20201120_0473",
+      "label": "and claiming secretary of states offices in 11 of 13 critical states they targeted including ohio minnesota and iowa",
+      "pred_without_context": "and claiming secretary of states offices in 11 of 13 critical states they targeted including ohio minnesota and iowa",
+      "pred_with_context": "and claiming secretary of states offices in 11 of 13 critical states they targeted including ohio minnesota and iowa"
+    },
+    {
+      "entity": "200",
+      "errors_without_context": 2,
+      "errors_with_context": 2,
+      "wav_path": "us_en_20201202_0179",
+      "label": "the hall of honor serves as a living memorial to these servicemembers and ensures that all recipients are remembered currently there are over 200000 names",
+      "pred_without_context": "the hall of honor serves as a living memorial to these service members and ensures that all recipients are remembered currently there are over 200000 names",
+      "pred_with_context": "the hall of honor serves as a living memorial to these service members and ensures that all recipients are remembered currently there are over 200000 names"
+    },
+    {
+      "entity": "florida",
+      "errors_without_context": 2,
+      "errors_with_context": 2,
+      "wav_path": "us_en_20230515_0412",
+      "label": "in service to their communities last week i had the honor of commemorating floridas fallen officers including two in my own district",
+      "pred_without_context": "in service to their communities last week i had the honor of commemorating floridas fallen officers including two in my own district",
+      "pred_with_context": "in service to their communities last week i had the honor of commemorating floridas fallen officers including two in my own district"
+    },
+    {
+      "entity": "2023",
+      "errors_without_context": 2,
+      "errors_with_context": 2,
+      "wav_path": "us_en_20230529_0001",
+      "label": "speaker washington dc may 29 2023 i hereby appoint the honorable dusty johnson to act as speaker pro tempore on this day kevin mccarthy speaker of the house of representatives",
+      "pred_without_context": "the speakers rooms washington dc may twentynine twenty twentythree i hereby appoint the hon dusty johnson to act as speaker pro tempore on this day signed kevin mccarthy speaker of the house of representatives",
+      "pred_with_context": "the speakers rooms washington dc may twentynine twenty twentythree i hereby appoint the hon dusty johnson to act as speaker pro tempore on this day signed kevin mccarthy speaker of the house of representatives"
+    },
+    {
+      "entity": "56",
+      "errors_without_context": 2,
+      "errors_with_context": 1,
+      "wav_path": "us_en_20170110_0312",
+      "label": "56 members of this body have not had a chance to participate in writing through the committee process to slow down the government and get in the way of agency rulemakings that are critical for protecting public health safety and our environment",
+      "pred_without_context": "fiftysix members of this body have not had a chance to participate in writing writein writing through the committee process to slow down the government and get in the way of agency rulemakings that are critical for protecting public health safety and our environment",
+      "pred_with_context": "56 members of this body have not had a chance to participate in writing write in writing through the committee process to slow down the government and get in the way of agency rulemakings that are critical for protecting public health safety and our environment"
+    },
+    {
+      "entity": "750",
+      "errors_without_context": 2,
+      "errors_with_context": 2,
+      "wav_path": "us_en_20171002_0463",
+      "label": "the congressional budget office recently reported that approximately 2750 lives per year will be saved through this bill that is 2750 girls and boys daughters and sons brothers and sisters and not medical waste",
+      "pred_without_context": "the congressional budget office recently reported that approximately 2750 lives per year will be saved through this bill thats 2750 girls and boys daughters and sons brothers and sisters—not medical waste",
+      "pred_with_context": "the congressional budget office recently reported that approximately 2750 lives per year will be saved through this bill thats 2750 girls and boys daughters and sons brothers and sisters not medical waste"
+    },
+    {
+      "entity": "1",
+      "errors_without_context": 2,
+      "errors_with_context": 2,
+      "wav_path": "us_en_20240214_0698",
+      "label": "in addition to the 1200 people hamas killed that day it took an estimated 250 innocent civilians into gaza including women and children",
+      "pred_without_context": "in addition to the 1200 people hamas killed that day it took an estimated 250 innocent civilians into gaza including women and children",
+      "pred_with_context": "in addition to the 1200 people hamas killed that day it took an estimated 250 innocent civilians into gaza including women and children"
+    },
+    {
+      "entity": "chair",
+      "errors_without_context": 2,
+      "errors_with_context": 2,
+      "wav_path": "us_en_20250625_0503",
+      "label": "the gentlewoman is recognized for 5 minutes ms wasserman schultz mr chair i yield to the gentlewoman from ohio ms kaptur who is the distinguished ranking member of the energy and water development subcommittee and the dean of women of the house of representatives ms kaptur",
+      "pred_without_context": "the gentlewoman is recognized for five minutes thank you mr chairman i yield to the gentlewoman from ohio the distinguished ranking member of the energy and water development subcommittee and the dean of women of the house of representatives ms capter",
+      "pred_with_context": "the gentlewoman is recognized for five minutes thank you mr chairman i yield to the gentlewoman from ohio the distinguished ranking member of the energy and water development subcommittee and the dean of women of the house of representatives ms kaptur"
+    }
+  ],
+  "top_improved": [
+    {
+      "wav_path": "us_en_20171010_0356",
+      "label": "of student loans out there nearly 900 billion of that 13 trillion",
+      "entities": "Nearly $900 billion, $1.3 trillion",
+      "pred_without_context": "of student loans out there nearly nine hundred billion of that one point three trillion",
+      "pred_with_context": "of student loans out there nearly 900 billion of that 13 trillion",
+      "wer_without_context": 0.4166666666666667,
+      "wer_with_context": 0.0,
+      "delta_wer": -0.4166666666666667
+    },
+    {
+      "wav_path": "us_en_20170112_1434",
+      "label": "average income is around 17000 per capita inflation is 40",
+      "entities": "around $17,000, 4.0",
+      "pred_without_context": "average income around seventeen thousand dollars per capita inflation four point",
+      "pred_with_context": "average income around 17000 per capita inflation 40",
+      "wer_without_context": 0.6,
+      "wer_with_context": 0.2,
+      "delta_wer": -0.39999999999999997
+    },
+    {
+      "wav_path": "us_en_20201117_0884",
+      "label": "missouri representative huffman representative thompson representative lamalfa from california",
+      "entities": "Missouri, Representative Huffman, LaMalfa, California",
+      "pred_without_context": "of missouri representative huffman representative thompson representative la la mafa of california",
+      "pred_with_context": "missouri representative huffman representative thompson representative la lamalfa of california",
+      "wer_without_context": 0.5555555555555556,
+      "wer_with_context": 0.2222222222222222,
+      "delta_wer": -0.33333333333333337
+    },
+    {
+      "wav_path": "us_en_20220609_0715",
+      "label": "is now approaching a half million dollars well in this case 434000 lets be a little more accurate is anyone here talking about this",
+      "entities": "a half million dollars, 434,000",
+      "pred_without_context": "now is approaching half million dollars well in this case four hundred thirtyfour dollars four hundred thirtyfour thousand lets be a little more accurate is anyone here talking about this",
+      "pred_with_context": "now is approaching half million dollars well in this case 434 434000 lets be a little more accurate is anyone here talking about this",
+      "wer_without_context": 0.4583333333333333,
+      "wer_with_context": 0.16666666666666666,
+      "delta_wer": -0.29166666666666663
+    },
+    {
+      "wav_path": "us_en_20201208_0211",
+      "label": "the speaker can solve this problem today by allowing a vote to unleash over 130 billion in alreadyappropriated leftover ppp funding",
+      "entities": "today, over $130 billion, PPP",
+      "pred_without_context": "the speaker could solve this problem today by allowing a vote to unleash over one hundred and thirty billion dollars in already appropriated leftover ppp funding",
+      "pred_with_context": "the speaker could solve this problem today by allowing a vote to unleash over 130 billion in already appropriated leftover ppp funding",
+      "wer_without_context": 0.38095238095238093,
+      "wer_with_context": 0.14285714285714285,
+      "delta_wer": -0.23809523809523808
+    }
+  ],
+  "top_degraded": [
+    {
+      "wav_path": "us_en_20180314_0345",
+      "label": "for 5 minutes",
+      "entities": "5 minutes",
+      "pred_without_context": "well thank you mr speaker and i thank the gentleman for yielding i thought we were here to debate a rule on the regulation a improvement act as much as i also want to do things",
+      "pred_with_context": "for five minutes well thank you mr speaker and i thank the gentleman for yielding i thought we were here to debate a rule on the regulation a improvement act as much as i also want to do things",
+      "wer_without_context": 11.666666666666666,
+      "wer_with_context": 12.333333333333334,
+      "delta_wer": 0.6666666666666679
+    },
+    {
+      "wav_path": "us_en_20220713_2240",
+      "label": "377 378 379 380 381 and 382 printed in part a of house report 117405 offered by mr smith of washington",
+      "entities": "377, 378, 379, 380, 381, 382, House, 117, Smith, Washington",
+      "pred_without_context": "377 378 379 380 381 and 382 printed in part a of house report number 117405 offered by mr smith of washington",
+      "pred_with_context": "377 378 379 380 381 house 117 smith washington",
+      "wer_without_context": 0.047619047619047616,
+      "wer_with_context": 0.6190476190476191,
+      "delta_wer": 0.5714285714285714
+    },
+    {
+      "wav_path": "us_en_20250714_0461",
+      "label": "s 1596 to rename the anahuac national wildlife refuge located in the state of texas as the jocelyn nungaray national wildlife refuge",
+      "entities": "1596, the Anahuac National Wildlife Refuge, the State of Texas, the ``Jocelyn Nungaray National Wildlife Refuge''",
+      "pred_without_context": "senate 1596 an act to rename the anahuac national wildlife refuge located in the state of texas as the jocelyn nungarrete national wildlife refuge",
+      "pred_with_context": "senate one thousand five hundred and ninety six an act to rename the anahuac national wildlife refuge located in the state of texas as the jocelyn nungaray national wildlife refuge",
+      "wer_without_context": 0.18181818181818182,
+      "wer_with_context": 0.45454545454545453,
+      "delta_wer": 0.2727272727272727
+    },
+    {
+      "wav_path": "us_en_20170428_0404",
+      "label": "ago washington got weaker they were able to get ahold of the doctor who was one of george washingtons best friends in the world dr craik",
+      "entities": "Washington, one, George Washington's, Craik",
+      "pred_without_context": "and washington got weaker well they were able to get a hold of a doctor that was one of george washingtons best friends in the world doctor craik craik",
+      "pred_with_context": "and washington got weaker well they were able to get a hold of a doctor that was one of george washingtons best friends in the world doctor craik c r a i k",
+      "wer_without_context": 0.3076923076923077,
+      "wer_with_context": 0.46153846153846156,
+      "delta_wer": 0.15384615384615385
+    },
+    {
+      "wav_path": "us_en_20170907_0926",
+      "label": "pursuant to house resolution 500 the gentleman from florida mr yoho and a member opposed each will control 5 minutes the chair recognizes the gentleman from florida",
+      "entities": "Florida, Yoho, 5 minutes, Chair",
+      "pred_without_context": "pursuant to house resolution 500 the gentleman from new york mr engel and a member opposed each will control five minutes the chair recognizes the gentleman from new york",
+      "pred_with_context": "angle of new york pursuant to house resolution 500 the gentleman from new york mr angle and a member opposed each will control five minutes the chair recognizes the gentleman from new york",
+      "wer_without_context": 0.2222222222222222,
+      "wer_with_context": 0.37037037037037035,
+      "delta_wer": 0.14814814814814814
+    }
+  ]
+}
