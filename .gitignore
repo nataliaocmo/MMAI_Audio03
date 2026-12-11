@@ -13,6 +13,7 @@ results/**/per_item.jsonl
 api_key.txt
 .venv/
 venv/
+.venv_export/
 
 # IDE
 .idea/

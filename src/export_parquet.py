@@ -24,25 +24,33 @@ EXPECTED_SAMPLES = 1000
 OUTPUT_PATH = "data/worldspeech_en_1000_prepared.parquet"
 
 
-def _read_entities(path: Path) -> Dict[str, str]:
-    required_columns = {"wav_path", "entities"}
+def _read_predictions(path: Path) -> Dict[str, Dict[str, str]]:
+    required_columns = {
+        "wav_path",
+        "label",
+        "entities",
+        "pred_without_context",
+        "wer_without_context",
+        "pred_with_context",
+        "wer_with_context",
+    }
     with path.open(newline="", encoding="utf-8") as file:
         reader = csv.DictReader(file)
         if not required_columns.issubset(reader.fieldnames or []):
             raise ValueError(
                 f"{path} must contain columns {sorted(required_columns)}"
             )
-        entities_by_id = {}
+        predictions_by_id = {}
         for row in reader:
             sample_id = row["wav_path"]
-            if not sample_id or sample_id in entities_by_id:
+            if not sample_id or sample_id in predictions_by_id:
                 raise ValueError(f"Missing or duplicate prediction ID: {sample_id!r}")
-            entities_by_id[sample_id] = row["entities"] or ""
-    if len(entities_by_id) != EXPECTED_SAMPLES:
+            predictions_by_id[sample_id] = row
+    if len(predictions_by_id) != EXPECTED_SAMPLES:
         raise ValueError(
-            f"Expected {EXPECTED_SAMPLES} prediction rows, found {len(entities_by_id)}"
+            f"Expected {EXPECTED_SAMPLES} prediction rows, found {len(predictions_by_id)}"
         )
-    return entities_by_id
+    return predictions_by_id
 
 
 def _load_config() -> Dict[str, Any]:
@@ -88,19 +96,24 @@ def _export() -> None:
         raise ValueError(f"Expected {EXPECTED_SAMPLES} loaded samples, got {len(samples)}")
 
     predictions_path = REPO_ROOT / cfg["output"]["predictions_csv"]
-    entities_by_id = _read_entities(predictions_path)
+    predictions_by_id = _read_predictions(predictions_path)
     sample_ids = {sample["id"] for sample in samples}
-    if sample_ids != set(entities_by_id):
+    if sample_ids != set(predictions_by_id):
         raise ValueError("Prediction IDs do not match the frozen evaluation samples")
 
     records = {
         "id": [],
         "language": [],
         "audio": [],
-        "transcript": [],
-        "entities": [],
-        "duration": [],
-        "quality": [],
+        "groundtruth_transcript": [],
+        "groundtruth_transcript_normalized": [],
+        "prediction_baseline": [],
+        "prediction_entity_context": [],
+        "entities_spacy_reference": [],
+        "wer_baseline": [],
+        "wer_entity_context": [],
+        "audio_quality_dnsmos_ovr": [],
+        "duration_sec": [],
     }
     for sample in samples:
         audio = np.asarray(sample["audio"], dtype=np.float32)
@@ -112,25 +125,36 @@ def _export() -> None:
         if not math.isfinite(quality) or not math.isfinite(duration):
             raise ValueError(f"Sample {sample['id']} has invalid quality or duration")
 
+        prediction = predictions_by_id[sample["id"]]
         records["id"].append(sample["id"])
         records["language"].append("en_us")
         records["audio"].append(
             {"array": audio, "sampling_rate": sample["sampling_rate"]}
         )
-        records["transcript"].append(sample["reference"])
-        records["entities"].append(entities_by_id[sample["id"]])
-        records["duration"].append(duration)
-        records["quality"].append(quality)
+        records["groundtruth_transcript"].append(sample["reference"])
+        records["groundtruth_transcript_normalized"].append(prediction["label"])
+        records["prediction_baseline"].append(prediction["pred_without_context"])
+        records["prediction_entity_context"].append(prediction["pred_with_context"])
+        records["entities_spacy_reference"].append(prediction["entities"] or "")
+        records["wer_baseline"].append(float(prediction["wer_without_context"]))
+        records["wer_entity_context"].append(float(prediction["wer_with_context"]))
+        records["audio_quality_dnsmos_ovr"].append(quality)
+        records["duration_sec"].append(duration)
 
     features = Features(
         {
             "id": Value("string"),
             "language": Value("string"),
             "audio": Audio(sampling_rate=16000),
-            "transcript": Value("string"),
-            "entities": Value("string"),
-            "duration": Value("float32"),
-            "quality": Value("float32"),
+            "groundtruth_transcript": Value("string"),
+            "groundtruth_transcript_normalized": Value("string"),
+            "prediction_baseline": Value("string"),
+            "prediction_entity_context": Value("string"),
+            "entities_spacy_reference": Value("string"),
+            "wer_baseline": Value("float32"),
+            "wer_entity_context": Value("float32"),
+            "audio_quality_dnsmos_ovr": Value("float32"),
+            "duration_sec": Value("float32"),
         }
     )
     dataset = Dataset.from_dict(records, features=features)
