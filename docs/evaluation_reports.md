@@ -12,6 +12,46 @@ On 1,000 WorldSpeech (`en_us`) samples, adding spaCy-extracted entities reduced 
 - **NER and context:** `src/model.py` loads `en_core_web_trf` and falls back to `en_core_web_sm` if unavailable. It extracts unique entities in source order from the reference transcript and passes them as the second inference's prompt. The saved results do not identify which spaCy model was installed; context comes from the reference text, not the audio.
 - **Evaluation:** lowercase normalization, punctuation removal, and whitespace collapsing (`lab6`); per-sample WER/CER and corpus metrics. Error counts are based on word alignment.
 
+## Dataset Construction & Schema
+
+The source is `disco-eth/WorldSpeech`, `en_us` subset, `test` split (CC BY-NC
+4.0). Filtering for a non-empty `human_transcript`, `dnsmos_ovr >= 3.0`, and
+duration 3–15 seconds inclusive yields approximately 7,949 candidates. The
+1,000-item Parquet is a reproducible seed-42 shuffled subset, capped at 1,000
+IDs frozen in `data/sample_ids.json` for fast iteration. The separate
+`configs/eval_config_full.yaml` evaluates the entire filtered pool and saves
+its IDs to `data/sample_ids_full.json` for comparison at greater statistical
+stability. Exported audio is mono, resampled to 16 kHz, and encoded as PCM-16
+WAV bytes. The two prediction passes are joined to dataset samples by ID.
+
+| Column | Type | Definition |
+|---|---|---|
+| `id` | string | WorldSpeech `segment_id`. |
+| `language` | string | Dataset language/subset code, e.g. `en_us`. |
+| `audio` | struct `{bytes: binary, path: string}` | 16 kHz mono PCM-16 WAV; path is `<id>.wav`. |
+| `groundtruth_transcript` | string | Raw, cased and punctuated `human_transcript`. |
+| `groundtruth_transcript_normalized` | string | Normalized lowercase reference from `predictions.csv`, used for WER. |
+| `prediction_baseline` | string | Qwen3-ASR prediction without entity context. |
+| `prediction_entity_context` | string | Qwen3-ASR prediction with reference-entity pre-conditioning. |
+| `entities_spacy_reference` | string | spaCy NER entities from the ground truth; `""` means none (759/1,000 rows have entities in the frozen subset). |
+| `wer_baseline` | float64 | Per-row baseline WER. |
+| `wer_entity_context` | float64 | Per-row entity-context WER. |
+| `audio_quality_dnsmos_ovr` | float64 | Microsoft DNSMOS overall perceptual waveform quality, 1–5, independent of transcript content; **not WER**. |
+| `duration_sec` | float64 | Clip duration in seconds. |
+
+## Subset (`N = 1,000`) vs. Full Filtered Pool (`N ≈ 7,949`) Comparison
+
+| Metric | Subset (`N = 1,000`) | Full filtered pool (`N ≈ 7,949`) |
+|---|---:|---:|
+| Corpus WER, baseline | 12.7018% | TBD (run on JupyterHub) |
+| Corpus WER, entity context | 12.3226% | TBD (run on JupyterHub) |
+| Mean per-row WER, baseline | 16.9639% | TBD (run on JupyterHub) |
+| Mean per-row WER, entity context | 16.5780% | TBD (run on JupyterHub) |
+| Corpus CER, baseline | 8.1234% | TBD (run on JupyterHub) |
+| Corpus CER, entity context | 7.8509% | TBD (run on JupyterHub) |
+| Perfect transcription rate, baseline | 22.2% (222/1,000) | TBD (run on JupyterHub) |
+| Perfect transcription rate, entity context | 23.5% (235/1,000) | TBD (run on JupyterHub) |
+
 ## Quantitative results (No context vs. NER context)
 
 | Metric | No context | NER context | Change |

@@ -61,7 +61,10 @@ def _load_quick_subset(cfg: Dict[str, Any], limit: int) -> List[Dict[str, Any]]:
     quick_cfg = copy.deepcopy(cfg)
     dataset_cfg = quick_cfg["dataset"]
     official_manifest = dataset_cfg["sample_ids_file"]
-    dataset_cfg["max_samples"] = min(limit, dataset_cfg["max_samples"])
+    configured_limit = dataset_cfg.get("max_samples")
+    dataset_cfg["max_samples"] = (
+        min(limit, configured_limit) if configured_limit is not None else limit
+    )
 
     with tempfile.TemporaryDirectory(prefix="audio03-sample-") as temp_dir:
         temporary_manifest = os.path.join(temp_dir, "sample_ids.json")
