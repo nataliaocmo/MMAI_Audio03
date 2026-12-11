@@ -44,18 +44,25 @@ sample-ID manifest:
 python src/evaluate.py --config configs/eval_config.yaml --max-samples 10
 ```
 
-Run the configured 500-sample evaluation:
+Run the configured 1,000-sample evaluation:
 
 ```bash
 python src/evaluate.py --config configs/eval_config.yaml
 ```
 
-The first full run streams `disco-eth/WorldSpeech` (`en_us`, `test`), applies
-the configured transcript, DNSMOS, and duration filters, then saves the chosen
-`segment_id` values in `data/sample_ids.json`. Later runs reuse those IDs.
+The first run with this config streams `disco-eth/WorldSpeech` (`en_us`,
+`test`), applies the configured transcript, DNSMOS, and duration filters, then
+saves the chosen `segment_id` values in `data/sample_ids.json`. Later runs
+reuse those IDs.
 Audio is decoded into memory as mono 16 kHz arrays; audio files are not saved.
 The `--max-samples` option uses a temporary subset manifest and does not alter
 `data/sample_ids.json`.
+
+To evaluate the full filtered pool separately, use
+`configs/eval_config_full.yaml`. It writes its sample IDs to
+`data/sample_ids_full.json` and results under
+`results/step2_baseline/baseline_en_qwen3_asr_full/`, leaving the frozen
+1,000-sample run unchanged.
 
 The evaluator uses the Lab 6 normalizer (lowercase, remove punctuation, and
 collapse whitespace) with `jiwer` WER/CER. Results are written to:

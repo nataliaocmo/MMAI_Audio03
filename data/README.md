@@ -37,6 +37,8 @@ these runs supports a statistical-stability check without changing the frozen
 | `duration_sec` | float64 | Clip duration in seconds. |
 
 `src/export_parquet.py` joins each dataset sample to the corresponding run's
-`predictions.csv` by ID. The default export is the 1,000-item Parquet; pass
-`--config configs/eval_config_full.yaml --output
+`predictions.csv` by ID. It writes Parquet through PyArrow and encodes audio
+with SoundFile, avoiding the `torchcodec` dependency of the `datasets.Audio`
+export path on CUDA 12.6 pods. The default export is the 1,000-item Parquet;
+pass `--config configs/eval_config_full.yaml --output
 data/worldspeech_en_full_prepared.parquet` to export the full-filtered run.
