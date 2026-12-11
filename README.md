@@ -59,8 +59,10 @@ The `--max-samples` option uses a temporary subset manifest and does not alter
 `data/sample_ids.json`.
 
 To evaluate the full filtered pool separately, use
-`configs/eval_config_full.yaml`. It writes its sample IDs to
-`data/sample_ids_full.json` and results under
+`configs/eval_config_full.yaml`. Applying the transcript, DNSMOS (`>= 3.0`),
+and 3 through 15-second duration filters to the `en_us` test split yields 2,894
+valid samples. The config writes their IDs to `data/sample_ids_full.json` and
+results under
 `results/step2_baseline/baseline_en_qwen3_asr_full/`, leaving the frozen
 1,000-sample run unchanged.
 

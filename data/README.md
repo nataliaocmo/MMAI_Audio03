@@ -10,14 +10,14 @@ resampled to 16 kHz, and stored as PCM-16 WAV bytes.
 ## Selection procedure
 
 Rows are filtered for a non-empty `human_transcript`, `dnsmos_ovr >= 3.0`, and
-duration from 3 through 15 seconds inclusive. This produces approximately 7,949
-candidate clips. `worldspeech_en_1000_prepared.parquet` is a reproducible seeded
-random subset for fast iteration: the first 1,000 passing items after the
-seed-42 streaming shuffle are frozen in `data/sample_ids.json`. The separate
-`configs/eval_config_full.yaml` evaluates the entire approximately 7,949-item
-filtered pool; its generated manifest is `data/sample_ids_full.json`. Comparing
-these runs supports a statistical-stability check without changing the frozen
-1,000-sample results.
+duration from 3 through 15 seconds inclusive. Applied to the `en_us` test split,
+these filters yield 2,894 valid samples. `worldspeech_en_1000_prepared.parquet`
+is a reproducible seeded random subset for fast iteration: the first 1,000
+passing items after the seed-42 streaming shuffle are frozen in
+`data/sample_ids.json`. The separate `configs/eval_config_full.yaml` evaluates
+the entire 2,894-item filtered pool; its sample IDs are in
+`data/sample_ids_full.json`. Comparing these runs supports a
+statistical-stability check without changing the frozen 1,000-sample results.
 
 ## Column glossary
 
