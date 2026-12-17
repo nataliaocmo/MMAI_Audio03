@@ -1,0 +1,47 @@
+{
+  "model": "Qwen/Qwen3-ASR-1.7B-hf",
+  "dataset": {
+    "hf_repo": "disco-eth/WorldSpeech",
+    "subset": "en_us",
+    "split": "test"
+  },
+  "samples": 2894,
+  "without_context": {
+    "mean_wer": 0.19592636909234284,
+    "median_wer": 0.09523809523809523,
+    "min_wer": 0.0,
+    "max_wer": 28.0,
+    "mean_cer": 0.1489544583770358,
+    "median_cer": 0.04828993392926545,
+    "min_cer": 0.0,
+    "max_cer": 24.0,
+    "perfect_wer_count": 623,
+    "perfect_wer_ratio": 0.2152729785763649,
+    "corpus_wer": 0.13374415927405703,
+    "corpus_cer": 0.08845632171267276,
+    "substitutions": 3638,
+    "deletions": 1787,
+    "insertions": 4450,
+    "hits": 68410,
+    "N": 73835
+  },
+  "with_context": {
+    "mean_wer": 0.19220332711955326,
+    "median_wer": 0.09090909090909091,
+    "min_wer": 0.0,
+    "max_wer": 28.0,
+    "mean_cer": 0.14699978529697097,
+    "median_cer": 0.046875,
+    "min_cer": 0.0,
+    "max_cer": 24.0,
+    "perfect_wer_count": 674,
+    "perfect_wer_ratio": 0.23289564616447822,
+    "corpus_wer": 0.13050721202681656,
+    "corpus_cer": 0.08647188924325183,
+    "substitutions": 3392,
+    "deletions": 1757,
+    "insertions": 4487,
+    "hits": 68686,
+    "N": 73835
+  }
+}
