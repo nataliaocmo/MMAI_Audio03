@@ -1,90 +1,99 @@
-# Audio-03: WorldSpeech English ASR evaluation
+# Audio-03: NER for ASR (WorldSpeech + Qwen3-ASR)
 
-This repository evaluates `Qwen/Qwen3-ASR-1.7B-hf` on the `en_us` subset of
-`disco-eth/WorldSpeech`, using the official test split. The baseline compares
-transcriptions with and without named-entity context from spaCy.
+Portfolio exam (Alternative 2) project: evaluate and fine-tune an ASR/ALM with named-entity pre-conditioning.
+
+- **Dataset (baseline):** disco-eth/WorldSpeech (en_us, test) with frozen manifests
+- **Model:** Qwen/Qwen3-ASR-1.7B (Hugging Face)
+- **NER:** spaCy (en_core_web_trf, fallback en_core_web_sm)
+- **Metric:** Lab 6 normalization + jiwer WER/CER
+- **Conditions:** no context vs oracle entity-context pre-conditioning
+
+## Start here (portfolio organization)
+
+The project is organized by the 9 required portfolio steps:
+
+- docs/portfolio/README.md — step-by-step index (status + evidence links)
+- docs/data_review.md — Step 1 dataset review
+- docs/evaluation_reports.md — Steps 2/3/5 baseline + failure-case analysis
+- docs/portfolio/step-06-finetuning-preconditioned/README.md — Step 6 fine-tuning (class method + commands)
 
 ## Repository layout
 
-```text
-Audio-03/
-├── configs/eval_config.yaml  # dataset, filters, model, and output paths
-├── data/                     # frozen sample IDs; no audio is stored here
-├── docs/                     # dataset review and evaluation report
-├── notebooks/                # exploratory notebooks
-├── results/                  # generated metrics and predictions
-├── scripts/scan_metadata.py  # metadata-only WorldSpeech scanner
-└── src/
-    ├── dataset.py            # streaming load, filters, and sample manifest
-    ├── model.py              # Qwen3-ASR and spaCy helpers
-    ├── metrics.py            # Lab 6 text normalization, WER, and CER
-    └── evaluate.py           # evaluation CLI and result export
-```
+`	ext
+configs/                  # evaluation + training configs
+data/                     # frozen sample IDs / manifests (no audio committed)
+docs/
+  data_review.md          # Step 1
+  evaluation_reports.md   # Steps 2/3/5 report
+  portfolio/              # Step-by-step portfolio documentation (Steps 1-9)
+notebooks/                # exploration notebooks
+results/                  # metrics/predictions/reports
+scripts/                  # scan, analysis, data prep, fine-tuning scripts
+src/                      # dataset/model/metrics/evaluation pipeline
+`
 
 ## Setup
 
-Use Python 3.10+ and install the project dependencies:
+Use Python 3.10+ and install dependencies:
 
-```bash
+`ash
 python -m pip install -r requirements.txt
 python -m spacy download en_core_web_trf
-```
+`
 
-The evaluator falls back to `en_core_web_sm` if the transformer model is
-unavailable; install it with `python -m spacy download en_core_web_sm` if needed.
-For gated Hugging Face access, authenticate without placing a token in the
-repository.
+Install en_core_web_sm as fallback if needed. Do not commit HF tokens.
 
-## Run the evaluation
+## Baseline evaluation (Steps 2/5)
 
-From the repository root, run a small test without replacing the official
-sample-ID manifest:
+Smoke test (no manifest overwrite):
 
-```bash
+`ash
 python src/evaluate.py --config configs/eval_config.yaml --max-samples 10
-```
+`
 
-Run the configured 1,000-sample evaluation:
+Frozen 1,000-sample evaluation:
 
-```bash
+`ash
 python src/evaluate.py --config configs/eval_config.yaml
-```
+`
 
-The first run with this config streams `disco-eth/WorldSpeech` (`en_us`,
-`test`), applies the configured transcript, DNSMOS, and duration filters, then
-saves the chosen `segment_id` values in `data/sample_ids.json`. Later runs
-reuse those IDs.
-Audio is decoded into memory as mono 16 kHz arrays; audio files are not saved.
-The `--max-samples` option uses a temporary subset manifest and does not alter
-`data/sample_ids.json`.
+Full filtered pool (2,894 samples):
 
-To evaluate the full filtered pool separately, use
-`configs/eval_config_full.yaml`. Applying the transcript, DNSMOS (`>= 3.0`),
-and 3 through 15-second duration filters to the `en_us` test split yields 2,894
-valid samples. The config writes their IDs to `data/sample_ids_full.json` and
-results under
-`results/step2_baseline/baseline_en_qwen3_asr_full/`, leaving the frozen
-1,000-sample run unchanged.
+`ash
+python src/evaluate.py --config configs/eval_config_full.yaml
+`
 
-The evaluator uses the Lab 6 normalizer (lowercase, remove punctuation, and
-collapse whitespace) with `jiwer` WER/CER. Results are written to:
+Main outputs:
 
-```text
-results/step2_baseline/baseline_en_qwen3_asr/predictions.csv
+`	ext
 results/step2_baseline/baseline_en_qwen3_asr/metrics_summary.json
-```
+results/step2_baseline/baseline_en_qwen3_asr/predictions.csv
+results/step2_baseline/baseline_en_qwen3_asr_full/metrics_summary.json
+results/step2_baseline/baseline_en_qwen3_asr_full/predictions.csv
+`
 
-Output directories are created automatically. The CSV contains one row per
-sample with the reference, entity context, predictions, WER, and CER for both
-conditions.
+## Fine-tuning (Step 6, prepared)
+
+Fine-tuning scripts/config are prepared (class Lab 7 / Qwen3-ASR SFT style, LoRA + entity pre-conditioning). Run in a GPU env:
+
+`ash
+python scripts/prepare_train_manifest.py --config configs/train_lora.yaml --dry-run   # sanity check
+python scripts/prepare_train_manifest.py --config configs/train_lora.yaml
+python scripts/prepare_finetune_data.py --config configs/train_lora.yaml --split train
+python scripts/prepare_finetune_data.py --config configs/train_lora.yaml --split dev
+python scripts/finetune_qwen3_asr_lora.py --config configs/train_lora.yaml
+`
+
+See full smoke-test + evaluation commands in docs/portfolio/step-06-finetuning-preconditioned/README.md.
 
 ## Dataset metadata scan
 
-To scan WorldSpeech metadata without materializing audio:
-
-```bash
+`ash
 python scripts/scan_metadata.py --split test --shards 3
-```
+`
 
-Omit `--shards 3` to scan all shards for the requested split. Metadata caches
-are written under `data/metadata/` and are excluded from Git.
+## Reproducibility notes
+
+- Frozen test IDs: data/sample_ids.json (1k), data/sample_ids_full.json (2,894). Do not use for training.
+- --max-samples uses a temporary manifest and does not overwrite frozen IDs.
+- “With context” is oracle entity pre-conditioning (entities extracted from reference transcript).

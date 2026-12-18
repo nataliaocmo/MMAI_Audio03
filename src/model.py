@@ -12,7 +12,14 @@ MODEL_NAME = "Qwen/Qwen3-ASR-1.7B-hf"
 def load_asr_model(
     model_name: str = MODEL_NAME, device: str = "cuda"
 ) -> Tuple[Any, Any]:
-    """Load the Qwen3-ASR processor and model, supporting CPU-only inference."""
+    """Load the Qwen3-ASR processor and model, supporting CPU-only inference.
+
+    Also supports a local PEFT LoRA adapter directory (containing adapter_config.json).
+    In that case, set ase_model in the config or pass ase_model::adapter_path
+    as model_name is not supported; instead pass the adapter path as model_name and
+    provide base_model via the QWEN_ASR_BASE_MODEL env var, or place adapter_config.json
+    next to the adapter (PEFT standard) so the base model is resolved automatically.
+    """
     try:
         from transformers import AutoModelForMultimodalLM
     except ImportError as exc:
@@ -21,14 +28,32 @@ def load_asr_model(
             "AutoModelForMultimodalLM; the workshop uses transformers>=5.13.0."
         ) from exc
 
-    processor = AutoProcessor.from_pretrained(model_name)
-    if device.lower() == "cpu":
-        model = AutoModelForMultimodalLM.from_pretrained(model_name)
-        model = model.to("cpu")
+    import os, json
+    adapter_config = os.path.join(model_name, "adapter_config.json") if os.path.isdir(model_name) else None
+    is_adapter = adapter_config is not None and os.path.exists(adapter_config)
+
+    if is_adapter:
+        with open(adapter_config, encoding="utf-8") as fh:
+            base_model = json.load(fh).get("base_model_name_or_path") or os.environ.get("QWEN_ASR_BASE_MODEL")
+        if not base_model:
+            raise ValueError(
+                f"Adapter at {model_name} has no base_model_name_or_path; set QWEN_ASR_BASE_MODEL."
+            )
+        from peft import PeftModel
+        processor = AutoProcessor.from_pretrained(model_name)
+        load_kwargs = {"device_map": "cpu"} if device.lower() == "cpu" else {"device_map": "auto"}
+        model = AutoModelForMultimodalLM.from_pretrained(base_model, **load_kwargs)
+        model = PeftModel.from_pretrained(model, model_name)
+        # Keep as adapter (no merge) for faithful eval; merge for deployment via scripts/merge_lora_adapter.py
     else:
-        model = AutoModelForMultimodalLM.from_pretrained(
-            model_name, device_map="auto"
-        )
+        processor = AutoProcessor.from_pretrained(model_name)
+        if device.lower() == "cpu":
+            model = AutoModelForMultimodalLM.from_pretrained(model_name)
+            model = model.to("cpu")
+        else:
+            model = AutoModelForMultimodalLM.from_pretrained(
+                model_name, device_map="auto"
+            )
     model.eval()
     return processor, model
 
