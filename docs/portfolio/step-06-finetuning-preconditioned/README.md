@@ -139,6 +139,66 @@ esults/finetune/qwen3_asr_lora/merged/ (merged model)
 - 
 esults/finetune/finetuned_en_qwen3_asr*/metrics_summary.json + predictions
 
+## Troubleshooting: LoRA + gradient checkpointing
+
+If training fails with:
+
+```text
+UserWarning: None of the inputs have requires_grad=True. Gradients will be None
+RuntimeError: element 0 of tensors does not require grad and does not have a grad_fn
+```
+
+this is a known PEFT + gradient-checkpointing interaction. The script now enables input grads and uses non-reentrant checkpointing. For a smoke test, you can also disable checkpointing entirely:
+
+```bash
+python scripts/finetune_qwen3_asr_lora.py --config configs/train_lora_smoke.yaml --no_gradient_checkpointing
+```
+
+Use this flag only for debugging/small runs; for the full run keep checkpointing enabled unless GPU memory is sufficient.
+
+If your copy of the script does not have `--no_gradient_checkpointing`, force the smoke config instead and verify it before training:
+
+```bash
+python - <<'PY'
+from pathlib import Path
+import yaml
+p = Path("configs/train_lora_smoke.yaml")
+cfg = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+cfg.setdefault("training", {})["gradient_checkpointing"] = False
+p.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+print("gradient_checkpointing =", cfg["training"]["gradient_checkpointing"])
+PY
+```
+
+The printed value must be `False`. If the training log still says `use_cache=True is incompatible with gradient checkpointing`, the config change did not reach the script.
+
+## Recovery: if `requirements.txt` was installed into the training env
+
+Installing `requirements.txt` after `requirements-train.txt` upgrades `transformers` to 5.x and breaks `qwen-asr` with:
+
+```text
+TypeError: check_model_inputs() missing 1 required positional argument: 'func'
+```
+
+Restore the training environment in the **same JupyterHub terminal**:
+
+```bash
+cd ~/Prove_project_Audio03
+python -m pip install -r requirements-train.txt
+python -m pip check
+python - <<'PY'
+import transformers, datasets, huggingface_hub, peft, qwen_asr
+print("transformers", transformers.__version__)
+print("datasets", datasets.__version__)
+print("huggingface_hub", huggingface_hub.__version__)
+print("qwen_asr import OK")
+PY
+```
+
+Do **not** run `python -m pip install -r requirements.txt` in this env again. If you need the baseline/eval stack, use a second env/venv.
+
+A ready smoke config is available at `configs/train_lora_smoke.yaml`. It uses the same frozen manifests and prompt policy as the full run, but disables gradient checkpointing and uses tiny batch/epoch settings.
+
 ## Dependency/conflict note (important)
 
 - qwen-asr currently pins 	ransformers==4.57.6.

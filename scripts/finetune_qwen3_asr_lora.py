@@ -163,12 +163,16 @@ class MakeEveryCheckpointInferableCallback(TrainerCallback):
         return control
 
 
-def apply_lora(model, lora_cfg: dict):
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+def _make_inputs_require_grad(module, input, output):
+    """Keep embeddings in the autograd graph for PEFT + gradient checkpointing."""
+    if hasattr(output, "requires_grad_"):
+        output.requires_grad_(True)
 
-    if bool(lora_cfg.get("gradient_checkpointing", False)):
-        # handled by TrainingArguments; but prepare for kbit if needed
-        pass
+
+def apply_lora(model, lora_cfg: dict):
+    from peft import LoraConfig, get_peft_model
+
+    use_gradient_checkpointing = bool(lora_cfg.get("gradient_checkpointing", False))
     config = LoraConfig(
         r=int(lora_cfg.get("r", 16)),
         lora_alpha=int(lora_cfg.get("lora_alpha", 32)),
@@ -178,6 +182,21 @@ def apply_lora(model, lora_cfg: dict):
         task_type=lora_cfg.get("task_type", "CAUSAL_LM"),
     )
     model = get_peft_model(model, config)
+
+    if use_gradient_checkpointing:
+        # With reentrant checkpointing, no input requires grad => loss loses grad_fn.
+        # Enable input grads so LoRA + gradient checkpointing works correctly.
+        if hasattr(model, "enable_input_require_grads"):
+            model.enable_input_require_grads()
+        elif hasattr(model, "model") and hasattr(model.model, "enable_input_require_grads"):
+            model.model.enable_input_require_grads()
+        else:
+            try:
+                embeddings = model.get_input_embeddings()
+                embeddings.register_forward_hook(_make_inputs_require_grad)
+            except Exception as exc:
+                print(f"Warning: could not enable input grads for checkpointing: {exc}")
+
     model.print_trainable_parameters()
     return model
 
@@ -192,6 +211,11 @@ def parse_args():
     p.add_argument("--resume_from", default="")
     p.add_argument("--resume", type=int, default=0)
     p.add_argument("--no_lora", action="store_true")
+    p.add_argument(
+        "--no_gradient_checkpointing",
+        action="store_true",
+        help="Disable gradient checkpointing (useful if LoRA checkpointing causes grad errors or for small smoke tests).",
+    )
     return p.parse_args()
 
 
@@ -243,7 +267,10 @@ def main():
             ds[split] = ds[split].remove_columns(drop)
 
     collator = DataCollatorForQwen3ASRFinetuning(processor=processor, sampling_rate=sr)
-    t = cfg.get("training", {})
+    t = dict(cfg.get("training", {}))
+    if cli.no_gradient_checkpointing:
+        t["gradient_checkpointing"] = False
+    use_gradient_checkpointing = bool(t.get("gradient_checkpointing", True))
     training_args = TrainingArguments(
         output_dir=out_dir,
         per_device_train_batch_size=int(t.get("per_device_train_batch_size", 2)),
@@ -260,7 +287,12 @@ def main():
         save_safetensors=True,
         bf16=bool(t.get("bf16", use_bf16)) and use_bf16,
         fp16=bool(t.get("fp16", False)) and not use_bf16,
-        gradient_checkpointing=bool(t.get("gradient_checkpointing", True)),
+        gradient_checkpointing=use_gradient_checkpointing,
+        **(
+            {"gradient_checkpointing_kwargs": {"use_reentrant": False}}
+            if use_gradient_checkpointing
+            else {}
+        ),
         dataloader_num_workers=int(t.get("dataloader_num_workers", 2)),
         remove_unused_columns=False,
         report_to=t.get("report_to", []),
@@ -273,7 +305,7 @@ def main():
         train_dataset=ds["train"],
         eval_dataset=ds.get("validation"),
         data_collator=collator,
-        tokenizer=processor.tokenizer,
+        processing_class=processor.tokenizer,
         callbacks=[MakeEveryCheckpointInferableCallback(base_model_path=model_path)],
     )
 
