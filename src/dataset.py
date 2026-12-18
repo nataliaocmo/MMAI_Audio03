@@ -9,13 +9,32 @@ from typing import Any, Dict, List
 import numpy as np
 import soundfile as sf
 import torch
-import torchaudio
 from datasets import Audio, load_dataset
 from tqdm.auto import tqdm
+
+try:
+    import torchaudio
+except (ImportError, OSError, RuntimeError) as exc:
+    torchaudio = None
+    _TORCHAUDIO_IMPORT_ERROR = exc
+else:
+    _TORCHAUDIO_IMPORT_ERROR = None
 
 logger = logging.getLogger(__name__)
 TARGET_SAMPLE_RATE = 16000
 LOG_INTERVAL = 1000
+_RESAMPLING_FALLBACK_LOGGED = False
+
+
+def _log_resampling_fallback(reason: Any) -> None:
+    global _RESAMPLING_FALLBACK_LOGGED
+    if not _RESAMPLING_FALLBACK_LOGGED:
+        logger.warning(
+            "Using NumPy interpolation for audio resampling because torchaudio "
+            "is unavailable or failed: %s",
+            reason,
+        )
+        _RESAMPLING_FALLBACK_LOGGED = True
 
 
 def _get_audio(audio) -> tuple:
@@ -42,9 +61,24 @@ def _get_audio(audio) -> tuple:
 
     waveform = torch.from_numpy(np.ascontiguousarray(data))
     if sample_rate != TARGET_SAMPLE_RATE:
-        waveform = torchaudio.functional.resample(
-            waveform, orig_freq=sample_rate, new_freq=TARGET_SAMPLE_RATE
-        )
+        resampling_failed = False
+        if torchaudio is not None:
+            try:
+                waveform = torchaudio.functional.resample(
+                    waveform, orig_freq=sample_rate, new_freq=TARGET_SAMPLE_RATE
+                )
+            except (OSError, RuntimeError) as exc:
+                _log_resampling_fallback(exc)
+                resampling_failed = True
+        else:
+            _log_resampling_fallback(_TORCHAUDIO_IMPORT_ERROR)
+            resampling_failed = True
+        if resampling_failed:
+            output_length = round(len(data) * TARGET_SAMPLE_RATE / sample_rate)
+            source_times = np.arange(len(data), dtype=np.float64) / sample_rate
+            target_times = np.arange(output_length, dtype=np.float64) / TARGET_SAMPLE_RATE
+            data = np.interp(target_times, source_times, data).astype(np.float32)
+            waveform = torch.from_numpy(data)
     return waveform.numpy().astype(np.float32), TARGET_SAMPLE_RATE
 
 
@@ -169,7 +203,8 @@ def load_samples(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
         remaining_ids.discard(sample_id)
         if frozen_ids and not remaining_ids:
             break
-        if not frozen_ids and len(samples_by_id) >= d["max_samples"]:
+        max_samples = d.get("max_samples")
+        if not frozen_ids and max_samples is not None and len(samples_by_id) >= max_samples:
             break
 
     progress.close()

@@ -12,6 +12,34 @@ On 1,000 WorldSpeech (`en_us`) samples, adding spaCy-extracted entities reduced 
 - **NER and context:** `src/model.py` loads `en_core_web_trf` and falls back to `en_core_web_sm` if unavailable. It extracts unique entities in source order from the reference transcript and passes them as the second inference's prompt. The saved results do not identify which spaCy model was installed; context comes from the reference text, not the audio.
 - **Evaluation:** lowercase normalization, punctuation removal, and whitespace collapsing (`lab6`); per-sample WER/CER and corpus metrics. Error counts are based on word alignment.
 
+Dataset provenance, selection filters, and the Parquet schema are documented
+in [`data/README.md`](../data/README.md).
+
+## Subset (`N = 1,000`) vs. Full Filtered Pool (`N = 2,894`)
+
+Applying all quality and duration filters—non-empty transcript,
+`dnsmos_ovr >= 3.0`, and duration from 3 through 15 seconds inclusive—to the
+WorldSpeech `en_us` test split yields 2,894 valid samples, listed in
+`data/sample_ids_full.json`. The 1,000-sample evaluation is the seed-42 subset
+frozen in `data/sample_ids.json`.
+
+| Metric | Subset baseline (`N = 1,000`) | Subset entity context (`N = 1,000`) | Full-pool baseline (`N = 2,894`) | Full-pool entity context (`N = 2,894`) |
+|---|---:|---:|---:|---:|
+| Corpus WER | 12.7018% | 12.3226% | 13.37% | 13.05% |
+| Mean per-row WER | 16.9639% | 16.5780% | 19.59% | 19.22% |
+| Corpus CER | 8.1234% | 7.8509% | 8.85% | 8.65% |
+| Perfect WER count | 222 (22.2%) | 235 (23.5%) | 623 (21.5%) | 674 (23.3%) |
+| Substitutions | 1,225 | 1,117 | 3,638 | 3,392 |
+
+The full-pool run confirms the same aggregate direction as the seed-42 subset:
+entity context lowers corpus WER by 0.32 percentage points (vs. 0.38 pp in the
+subset), lowers corpus CER by 0.20 pp (vs. 0.27 pp), and raises the perfect-WER
+rate by 1.8 pp (vs. 1.3 pp). Absolute WER and CER are higher in the full pool
+than in the subset, while the improvement from entity context is similar in
+magnitude. This supports stability of the aggregate effect across the subset
+and full filtered pool; it does not imply that individual samples consistently
+improve or constitute a formal significance test.
+
 ## Quantitative results (No context vs. NER context)
 
 | Metric | No context | NER context | Change |
