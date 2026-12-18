@@ -21,8 +21,3 @@ numpy>=2.0.0
 pandas>=2.2.0
 PyYAML==6.0.3
 tqdm==4.70.1
-
-# Fine-tuning (LoRA / Qwen3-ASR SFT) - used by scripts/finetune_qwen3_asr_lora.py
-# Install in the same GPU env; keep torch/torchaudio from the cluster image.
-qwen-asr
-peft>=0.17.0

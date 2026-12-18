@@ -34,14 +34,21 @@ src/                      # dataset/model/metrics/evaluation pipeline
 
 ## Setup
 
-Use Python 3.10+ and install dependencies:
+There are **two dependency sets** because qwen-asr (fine-tuning) pins 	ransformers==4.57.6, while this repo's baseline eval code uses 	ransformers>=5.13.0.
 
+### A) Baseline evaluation env (existing)
 `ash
 python -m pip install -r requirements.txt
 python -m spacy download en_core_web_trf
 `
 
-Install en_core_web_sm as fallback if needed. Do not commit HF tokens.
+### B) Fine-tuning env (dedicated GPU env/venv recommended)
+`ash
+python -m pip install -r requirements-train.txt
+python -m spacy download en_core_web_trf
+`
+
+Install en_core_web_sm as fallback if needed. Do not install 	orch/torchaudio via pip on cluster images that already provide CUDA-matched builds. Do not commit HF tokens.
 
 ## Baseline evaluation (Steps 2/5)
 

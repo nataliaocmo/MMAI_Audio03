@@ -40,9 +40,10 @@ equirements.txt — includes qwen-asr, peft (plus existing deps)
 
 ## Run commands (GPU/course env, from repo root)
 
-### 0. Install deps
+### 0. Install deps (dedicated fine-tuning env)
+Use a separate env/venv from the baseline-eval env (qwen-asr pins 	ransformers==4.57.6).
 `ash
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-train.txt
 python -m spacy download en_core_web_trf
 `
 
@@ -137,3 +138,14 @@ esults/finetune/qwen3_asr_lora/ (checkpoints + inal/)
 esults/finetune/qwen3_asr_lora/merged/ (merged model)
 - 
 esults/finetune/finetuned_en_qwen3_asr*/metrics_summary.json + predictions
+
+## Dependency/conflict note (important)
+
+- qwen-asr currently pins 	ransformers==4.57.6.
+- This repo's baseline evaluator (src/model.py) was written for the 	ransformers>=5.13.0 / AutoModelForMultimodalLM path.
+- Therefore use **two envs** (recommended):
+  - **Fine-tuning env:** 
+equirements-train.txt (qwen-asr, 	ransformers==4.57.6, peft, ...)
+  - **Baseline eval env:** 
+equirements.txt (	ransformers>=5.13.0, ...)
+- src/model.py now includes a fallback to load via qwen-asr when AutoModelForMultimodalLM is unavailable, so merged/adaptor evaluation can also work in the fine-tuning env. If anything fails, use the baseline eval env for evaluation and the training env for training.
