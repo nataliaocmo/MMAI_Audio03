@@ -1,0 +1,85 @@
+# LoRA fine-tuning config for Qwen3-ASR on WorldSpeech en_us (train)
+# Follows the class pipeline: data prep -> LoRA finetune -> evaluation
+# Base evaluation contract stays the same (frozen test manifests + Lab6 WER/CER).
+
+dataset:
+  hf_repo: "disco-eth/WorldSpeech"
+  subset: "en_us"
+  train_split: "train"
+  eval_split: "train"          # dev is carved from train via a frozen manifest
+  streaming: true
+  seed: 42
+  shuffle_buffer: 10000
+  # Frozen manifests (created by scripts/prepare_train_data.py)
+  train_manifest: "data/sample_ids_train.json"
+  dev_manifest: "data/sample_ids_dev.json"
+  # Test manifests (NEVER used for training)
+  test_manifest_1k: "data/sample_ids.json"
+  test_manifest_full: "data/sample_ids_full.json"
+  # Smoke-test sizes (used by prepare_train_data.py). Set null to take all passing rows.
+  max_train_samples: 4000
+  max_dev_samples: 500
+
+columns:
+  id: "segment_id"
+  audio: "audio"
+  transcript: "human_transcript"
+  quality: "dnsmos_ovr"
+  duration: "duration"
+
+filtering:
+  min_quality: 3.0
+  min_duration_sec: 3.0
+  max_duration_sec: 15.0
+
+model:
+  name: "Qwen/Qwen3-ASR-1.7B"
+  # For local/HF form used in this repo evaluation code:
+  hf_name: "Qwen/Qwen3-ASR-1.7B"
+  language: "English"          # used in target text tag: language English<asr_text>...
+  language_code: "en"          # passed to evaluation/inference
+  max_new_tokens: 256
+
+prompt:
+  # Mixed training (recommended): teaches model to work with and without entity context.
+  # context_prob=0.5 => ~half entity-prompted, ~half no-context (when entities exist).
+  mode: "mixed"                # mixed | oracle | none
+  context_prob: 0.5
+  # Entity prompt format matches baseline: "Entity1, Entity2, ..."
+  # (system/context message in Qwen3-ASR chat)
+
+lora:
+  enabled: true
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  bias: "none"
+  target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "up_proj", "down_proj", "gate_proj"]
+  task_type: "CAUSAL_LM"
+
+training:
+  output_dir: "results/finetune/qwen3_asr_lora"
+  per_device_train_batch_size: 2
+  per_device_eval_batch_size: 2
+  gradient_accumulation_steps: 8
+  learning_rate: 2.0e-4
+  num_train_epochs: 2
+  warmup_ratio: 0.1
+  lr_scheduler_type: "linear"
+  logging_steps: 10
+  save_strategy: "epoch"
+  evaluation_strategy: "epoch"
+  save_total_limit: 2
+  bf16: true
+  fp16: false
+  gradient_checkpointing: true
+  dataloader_num_workers: 2
+  report_to: []
+  remove_unused_columns: false
+
+evaluation:
+  # Run baseline-compatible evaluation after training on frozen test manifests.
+  manifests:
+    - "configs/eval_config.yaml"
+    - "configs/eval_config_full.yaml"
+  normalizer: "lab6"

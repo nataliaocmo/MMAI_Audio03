@@ -1,0 +1,21 @@
+# Fine-tuning deps (separate from requirements.txt because qwen-asr pins transformers==4.57.6,
+# while the baseline eval code in this repo uses transformers>=5.13.0).
+# Install in a DEDICATED GPU env/venv for training. Do NOT install torch/torchaudio here
+# if your cluster image already provides CUDA-matched builds.
+
+qwen-asr==0.0.6
+transformers==4.57.6
+huggingface_hub==0.36.2
+tokenizers==0.22.2
+datasets==5.0.1
+accelerate==1.12.0
+peft>=0.17.0
+librosa>=0.10.0
+soundfile>=0.12.0
+jiwer>=4.0.0
+numpy>=2.0.0
+pandas>=2.2.0
+PyYAML>=6.0.0
+tqdm>=4.66.0
+spacy
+en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl

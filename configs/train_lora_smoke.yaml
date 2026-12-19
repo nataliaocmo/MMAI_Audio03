@@ -1,0 +1,82 @@
+# Smoke-test config for the Qwen3-ASR LoRA pipeline.
+# Same frozen manifests / prompt policy as the full run, but tiny training settings.
+# Prepare the data with:
+#   python scripts/prepare_finetune_data.py --config configs/train_lora_smoke.yaml --split train --limit 32
+#   python scripts/prepare_finetune_data.py --config configs/train_lora_smoke.yaml --split dev --limit 8
+
+dataset:
+  hf_repo: "disco-eth/WorldSpeech"
+  subset: "en_us"
+  train_split: "train"
+  eval_split: "train"          # dev is carved from train via a frozen manifest
+  streaming: true
+  seed: 42
+  shuffle_buffer: 10000
+  # Frozen manifests (created by scripts/prepare_train_manifest.py)
+  train_manifest: "data/sample_ids_train.json"
+  dev_manifest: "data/sample_ids_dev.json"
+  # Test manifests (NEVER used for training)
+  test_manifest_1k: "data/sample_ids.json"
+  test_manifest_full: "data/sample_ids_full.json"
+  # Documentation only; prepare_finetune_data.py takes the real cap via --limit.
+  max_train_samples: 32
+  max_dev_samples: 8
+
+columns:
+  id: "segment_id"
+  audio: "audio"
+  transcript: "human_transcript"
+  quality: "dnsmos_ovr"
+  duration: "duration"
+
+filtering:
+  min_quality: 3.0
+  min_duration_sec: 3.0
+  max_duration_sec: 15.0
+
+model:
+  name: "Qwen/Qwen3-ASR-1.7B"
+  hf_name: "Qwen/Qwen3-ASR-1.7B"
+  language: "English"
+  language_code: "en"
+  max_new_tokens: 256
+
+prompt:
+  mode: "mixed"
+  context_prob: 0.5
+
+lora:
+  enabled: true
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  bias: "none"
+  target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "up_proj", "down_proj", "gate_proj"]
+  task_type: "CAUSAL_LM"
+
+training:
+  output_dir: "results/finetune/qwen3_asr_lora_smoke"
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 1
+  learning_rate: 2.0e-4
+  num_train_epochs: 1
+  warmup_ratio: 0.0
+  lr_scheduler_type: "linear"
+  logging_steps: 1
+  save_strategy: "epoch"
+  evaluation_strategy: "epoch"
+  save_total_limit: 1
+  bf16: true
+  fp16: false
+  # Disabled for the smoke test to avoid PEFT + gradient-checkpointing issues.
+  gradient_checkpointing: false
+  dataloader_num_workers: 0
+  report_to: []
+  remove_unused_columns: false
+
+evaluation:
+  manifests:
+    - "configs/eval_config.yaml"
+    - "configs/eval_config_full.yaml"
+  normalizer: "lab6"
