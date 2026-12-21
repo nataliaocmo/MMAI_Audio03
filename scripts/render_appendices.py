@@ -1,14 +1,15 @@
-"""Render the four evidence appendices for the evaluation submission.
+"""Render the evidence appendices for an evaluation submission.
 
 Usage (from the repository root):
-    .venv/bin/python scripts/render_appendices.py
+    .venv/bin/python scripts/render_appendices.py [--run full]
 
 Reads only existing artifacts; performs no model inference.
-Outputs (results/submission/):
+Outputs (results/submission/ by default, or --output-dir):
     appendix_a_changed_samples.pdf
     appendix_b_error_diagnostics.pdf
 """
 
+import argparse
 import csv
 import html
 import json
@@ -17,8 +18,20 @@ from pathlib import Path
 from xhtml2pdf import pisa
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-RESULTS = REPO_ROOT / "results/step2_baseline"
-OUT_DIR = REPO_ROOT / "results/submission"
+RUNS = {
+    "subset": {
+        "predictions": "results/step2_baseline/baseline_en_qwen3_asr/predictions.csv",
+        "error_analysis": "results/step2_baseline/error_analysis.json",
+        "output_dir": "results/submission",
+        "label": "1,000-sample",
+    },
+    "full": {
+        "predictions": "results/step2_baseline/baseline_en_qwen3_asr_full/predictions.csv",
+        "error_analysis": "results/step2_baseline/baseline_en_qwen3_asr_full/error_analysis.json",
+        "output_dir": "results/submission_full",
+        "label": "full filtered pool (N = 2,894)",
+    },
+}
 
 BASE_CSS = """
 body { font-family: Helvetica, Arial, sans-serif; font-size: 8.5pt; line-height: 1.35; }
@@ -34,7 +47,7 @@ pre { font-family: Courier, monospace; font-size: 6.5pt; line-height: 1.25; }
 """
 
 
-def render(name, title, body, landscape=False, font_size=None):
+def render(out_dir, name, title, body, landscape=False, font_size=None):
     size = "A4 landscape" if landscape else "A4"
     extra = f"@page {{ size: {size}; margin: 10mm; }}" if landscape else "@page { size: A4; margin: 15mm; }"
     css = BASE_CSS + extra
@@ -44,7 +57,7 @@ def render(name, title, body, landscape=False, font_size=None):
         "<!DOCTYPE html><html><head><meta charset='utf-8'>"
         f"<style>{css}</style></head><body>{body}</body></html>"
     )
-    path = OUT_DIR / name
+    path = out_dir / name
     with path.open("wb") as file:
         result = pisa.CreatePDF(doc, dest=file, encoding="utf-8")
     if result.err:
@@ -56,8 +69,8 @@ def esc(value):
     return html.escape(str(value))
 
 
-def appendix_a():
-    rows = list(csv.DictReader((RESULTS / "baseline_en_qwen3_asr/predictions.csv").open()))
+def appendix_a(run, out_dir):
+    rows = list(csv.DictReader((REPO_ROOT / run["predictions"]).open()))
     changed = [
         row
         for row in rows
@@ -89,17 +102,18 @@ def appendix_a():
 
     body = (
         "<h1>Appendix A - Changed samples</h1>"
-        f"<p>All {len(changed)} items from the 1,000-sample evaluation whose WER changed when "
+        f"<p>All {len(changed)} items from the {esc(run['label'])} evaluation whose WER changed when "
         "named-entity context was added. Sorted by delta WER (improvements first). "
         "Predictions and references are the normalized scoring texts.</p>"
         f"<table>{head}{''.join(body_rows)}</table>"
     )
-    render("appendix_a_changed_samples.pdf", "Appendix A", body, landscape=True, font_size=6.5)
+    render(out_dir, "appendix_a_changed_samples.pdf", "Appendix A", body, landscape=True, font_size=6.5)
     return len(changed)
 
 
-def appendix_b():
-    data = json.loads((RESULTS / "error_analysis.json").read_text(encoding="utf-8"))
+def appendix_b(run, out_dir):
+    data = json.loads((REPO_ROOT / run["error_analysis"]).read_text(encoding="utf-8"))
+    total = data["subsets"]["all"]["n"]
 
     def stats_table(label):
         s = data["subsets"][label]
@@ -161,7 +175,7 @@ def appendix_b():
         "<h2>Subgroup statistics</h2>"
         f"{subsets}"
         "<h2>NER yield</h2>"
-        f"<p>{yield_info['items_with_entity']} of 1,000 items "
+        f"<p>{yield_info['items_with_entity']} of {total:,} items "
         f"({yield_info['ratio']:.1%}) contain at least one entity; "
         f"{yield_info['entities_per_item_mean_all']:.2f} entities per item overall and "
         f"{yield_info['entities_per_item_mean_with_entity']:.2f} on entity-bearing items.</p>"
@@ -173,13 +187,25 @@ def appendix_b():
         "<h2>Most frequently missed entities</h2>"
         f"{entity_table}"
     )
-    render("appendix_b_error_diagnostics.pdf", "Appendix B", body)
+    render(out_dir, "appendix_b_error_diagnostics.pdf", "Appendix B", body)
 
 
 def main():
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    changed = appendix_a()
-    appendix_b()
+    parser = argparse.ArgumentParser(
+        description="Render appendix PDFs for an evaluation run."
+    )
+    parser.add_argument(
+        "--run",
+        choices=sorted(RUNS),
+        default="subset",
+        help="which run's artifacts to render (default: subset)",
+    )
+    args = parser.parse_args()
+    run = RUNS[args.run]
+    out_dir = REPO_ROOT / run["output_dir"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    changed = appendix_a(run, out_dir)
+    appendix_b(run, out_dir)
     print(f"appendix A rows: {changed}")
 
 

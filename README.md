@@ -19,18 +19,19 @@ The project is organized by the 9 required portfolio steps:
 
 ## Repository layout
 
-`	ext
+```text
 configs/                  # evaluation + training configs
 data/                     # frozen sample IDs / manifests (no audio committed)
 docs/
   data_review.md          # Step 1
-  evaluation_reports.md   # Steps 2/3/5 report
-  portfolio/              # Step-by-step portfolio documentation (Steps 1-9)
+  evaluation_reports.md   # subset report (N = 1,000)
+  evaluation_report_full_pool.md # main report: full filtered pool (N = 2,894)
+  portfolio/              # step-by-step portfolio documentation (Steps 1-9)
 notebooks/                # exploration notebooks
-results/                  # metrics/predictions/reports
-scripts/                  # scan, analysis, data prep, fine-tuning scripts
+results/                  # metrics/predictions/reports + submission PDFs
+scripts/                  # scan, analysis, rendering, data prep, fine-tuning scripts
 src/                      # dataset/model/metrics/evaluation pipeline
-`
+```
 
 ## Setup
 
@@ -70,7 +71,14 @@ Full filtered pool (2,894 samples):
 python src/evaluate.py --config configs/eval_config_full.yaml
 `
 
-Main outputs:
+The evaluation is documented in
+[`docs/evaluation_report_full_pool.md`](docs/evaluation_report_full_pool.md)
+(main report, full filtered pool) and
+[`docs/evaluation_reports.md`](docs/evaluation_reports.md)
+(frozen subset run and subset-vs-pool comparison).
+
+The evaluator uses the Lab 6 normalizer (lowercase, remove punctuation, and
+collapse whitespace) with `jiwer` WER/CER. Main outputs:
 
 `	ext
 results/step2_baseline/baseline_en_qwen3_asr/metrics_summary.json

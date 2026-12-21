@@ -3,11 +3,12 @@
 Usage (from the repository root):
     python3 -m venv .venv
     .venv/bin/pip install markdown xhtml2pdf
-    .venv/bin/python scripts/render_report_pdf.py
+    .venv/bin/python scripts/render_report_pdf.py [--report docs/....md]
 
-Output: results/submission/evaluation_results.pdf
+Output: results/submission/evaluation_results.pdf (or --output)
 """
 
+import argparse
 import re
 from pathlib import Path
 
@@ -15,8 +16,8 @@ import markdown
 from xhtml2pdf import pisa
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-REPORT = REPO_ROOT / "docs" / "evaluation_reports.md"
-OUTPUT = REPO_ROOT / "results" / "submission" / "evaluation_results.pdf"
+DEFAULT_REPORT = "docs/evaluation_reports.md"
+DEFAULT_OUTPUT = "results/submission/evaluation_results.pdf"
 
 CSS = """
 @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
@@ -63,24 +64,53 @@ def mark_hash_table(body):
 
 
 def main():
+    parser = argparse.ArgumentParser(
+        description="Render an evaluation report markdown file to the submission PDF."
+    )
+    parser.add_argument(
+        "--report",
+        default=DEFAULT_REPORT,
+        help="report markdown to render (default: subset report)",
+    )
+    parser.add_argument(
+        "--output",
+        default=DEFAULT_OUTPUT,
+        help="output PDF path",
+    )
+    args = parser.parse_args()
+    report_path = Path(args.report)
+    report_path = report_path if report_path.is_absolute() else REPO_ROOT / report_path
+    output_path = Path(args.output)
+    output_path = output_path if output_path.is_absolute() else REPO_ROOT / output_path
+
     body = markdown.markdown(
-        REPORT.read_text(encoding="utf-8"),
+        report_path.read_text(encoding="utf-8"),
         extensions=["tables", "fenced_code"],
     )
     for symbol, replacement in ASCII_FALLBACKS.items():
         body = body.replace(symbol, replacement)
     body = mark_hash_table(body)
+    # Resolve relative image paths against the report file's directory so
+    # xhtml2pdf embeds the images regardless of the working directory.
+    def absolutize(match):
+        src = match.group(1)
+        if re.match(r"^(https?:|file:|data:)", src):
+            return match.group(0)
+        resolved = (report_path.parent / src).resolve()
+        return f'src="{resolved.as_uri()}"'
+
+    body = re.sub(r'src="([^"]+)"', absolutize, body)
     html = (
         "<!DOCTYPE html><html><head><meta charset='utf-8'>"
         f"<style>{CSS}</style></head><body>{body}</body></html>"
     )
 
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    with OUTPUT.open("wb") as file:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("wb") as file:
         result = pisa.CreatePDF(html, dest=file, encoding="utf-8")
     if result.err:
         raise RuntimeError(f"PDF rendering failed with {result.err} errors")
-    print(f"saved {OUTPUT.relative_to(REPO_ROOT)} ({OUTPUT.stat().st_size} bytes)")
+    print(f"saved {output_path} ({output_path.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":

@@ -7,8 +7,14 @@ Analysis patterns are adapted from the course labs:
 
 Run from the repository root: python3 scripts/analyze_errors.py
 Writes results/step2_baseline/error_analysis.json.
+
+Pass --input/--output to analyze a different run, e.g. the full filtered pool:
+python3 scripts/analyze_errors.py \
+  --input results/step2_baseline/baseline_en_qwen3_asr_full/predictions.csv \
+  --output results/step2_baseline/baseline_en_qwen3_asr_full/error_analysis.json
 """
 
+import argparse
 import csv
 import json
 import math
@@ -18,8 +24,13 @@ from collections import Counter
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-INPUT = REPO_ROOT / "results/step2_baseline/baseline_en_qwen3_asr/predictions.csv"
-OUTPUT = REPO_ROOT / "results/step2_baseline/error_analysis.json"
+DEFAULT_INPUT = "results/step2_baseline/baseline_en_qwen3_asr/predictions.csv"
+DEFAULT_OUTPUT = "results/step2_baseline/error_analysis.json"
+
+
+def _resolve(path: str) -> Path:
+    resolved = Path(path)
+    return resolved if resolved.is_absolute() else REPO_ROOT / resolved
 
 
 def normalize(text):
@@ -89,7 +100,24 @@ def classify(row, missed_without, missed_with):
 
 
 def main():
-    with INPUT.open(newline="", encoding="utf-8") as file:
+    parser = argparse.ArgumentParser(
+        description="Quantitative error analysis of a paired entity-context ASR run."
+    )
+    parser.add_argument(
+        "--input",
+        default=DEFAULT_INPUT,
+        help="predictions.csv to analyze (default: 1,000-sample subset run)",
+    )
+    parser.add_argument(
+        "--output",
+        default=DEFAULT_OUTPUT,
+        help="path of the error_analysis.json to write",
+    )
+    args = parser.parse_args()
+    input_path = _resolve(args.input)
+    output_path = _resolve(args.output)
+
+    with input_path.open(newline="", encoding="utf-8") as file:
         rows = list(csv.DictReader(file))
 
     with_entity = [r for r in rows if r["entities"].strip()]
@@ -153,7 +181,7 @@ def main():
     ]
 
     result = {
-        "source": str(INPUT.relative_to(REPO_ROOT)),
+        "source": str(input_path.relative_to(REPO_ROOT)),
         "subsets": {
             "all": stats(rows),
             "with_entities": stats(with_entity),
@@ -194,13 +222,13 @@ def main():
         "top_degraded": sorted(paired, key=lambda x: x["delta_wer"], reverse=True)[:5],
     }
 
-    with OUTPUT.open("w", encoding="utf-8") as file:
+    with output_path.open("w", encoding="utf-8") as file:
         json.dump(result, file, indent=2, ensure_ascii=False)
 
     print(json.dumps(result["subsets"], indent=2))
     print("problem entities:", len(result["problem_entities"]))
     print("changed rows by kind:", dict(categories))
-    print("saved", OUTPUT.relative_to(REPO_ROOT))
+    print("saved", output_path)
 
 
 if __name__ == "__main__":
