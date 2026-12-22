@@ -131,6 +131,13 @@ the subset) shows that the aggregate gain comes from thin tails: WER
 improved on 245 samples and worsened on 114 in the full pool. Context is
 not a per-sample guarantee.*
 
+![Per-sample outcome of entity context](../results/figures/outcome_breakdown.png)
+
+*Figure 2: Share of samples improved, unchanged, and degraded by entity
+context in each run. The outcome mix is stable (full pool: 8.5% improved,
+3.9% degraded, 87.6% unchanged; subset: 8.8% / 4.5% / 86.7%), confirming
+that the full-pool run did not change the risk profile.*
+
 ## Effect by context availability (NER diagnostic)
 
 The aggregate numbers mix items that received an entity prompt with items
@@ -178,7 +185,7 @@ the CSV stores normalized lowercase labels.
 
 ![Mean paired delta WER by entity count for both runs](../results/figures/dose_response.png)
 
-*Figure 2: Mean paired ΔWER by number of entities in the prompt. The full
+*Figure 3: Mean paired ΔWER by number of entities in the prompt. The full
 pool (red) decreases monotonically, while the subset (blue) turns upward at
 4+ entities; the larger sample resolves the pattern the subset could not.*
 

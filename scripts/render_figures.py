@@ -86,6 +86,69 @@ def render_histogram(ax):
     ax.legend(frameon=False, fontsize=8)
 
 
+def render_ci_forest(ax):
+    groups = ["All items", "Entity-bearing items"]
+    keys = ["all", "with_entities"]
+    y_positions = []
+    y = 0
+    yticks = []
+    ylabels = []
+    for label, run in RUNS.items():
+        data = json.loads((REPO_ROOT / run["error_analysis"]).read_text())["subsets"]
+        for group, key in zip(groups, keys):
+            s = data[key]
+            mean = s["delta_mean_wer"] * 100
+            lo, hi = [v * 100 for v in s["delta_wer_95ci_normal_approx"]]
+            ax.errorbar(mean, y, xerr=[[mean - lo], [hi - mean]], fmt="o",
+                        color=run["color"], capsize=3, markersize=5)
+            yticks.append(y)
+            ylabels.append(f"{label}\n{group} (n={s['n']})")
+            y += 1
+        y += 0.6
+    ax.axvline(0, color="#888888", linewidth=0.8)
+    ax.set_yticks(yticks)
+    ax.set_yticklabels(ylabels, fontsize=7)
+    ax.invert_yaxis()
+    ax.set_xlabel("Mean paired delta WER (pp, context - no context)")
+    ax.set_title("Paired delta WER with 95% normal-approximation CI")
+
+
+def render_outcome_breakdown(ax):
+    labels = []
+    improved = []
+    degraded = []
+    unchanged = []
+    for label, run in RUNS.items():
+        s = json.loads((REPO_ROOT / run["error_analysis"]).read_text())["subsets"]["all"]
+        n = s["n"]
+        labels.append(label)
+        improved.append(s["improved"] / n * 100)
+        degraded.append(s["degraded"] / n * 100)
+        unchanged.append(s["unchanged"] / n * 100)
+    x = range(len(labels))
+    width = 0.55
+    ax.bar(x, unchanged, width, label="Unchanged", color="#bbbbbb")
+    ax.bar(x, improved, width, bottom=unchanged, label="Improved (delta WER < 0)", color="#2ca02c")
+    bottom = [u + i for u, i in zip(unchanged, improved)]
+    ax.bar(x, degraded, width, bottom=bottom, label="Degraded (delta WER > 0)", color="#d62728")
+    for xi, u, i, d, label in zip(x, unchanged, improved, degraded, labels):
+        ax.text(xi, u/2, f"{u:.1f}%\nunchanged", ha="center", va="center", fontsize=7)
+        ax.text(xi, u + i/2, f"{i:.1f}%\nimproved", ha="center", va="center", fontsize=7, color="white")
+        ax.annotate(
+            f"{d:.1f}% degraded",
+            xy=(xi, u + i + d / 2),
+            xytext=(xi + 0.42, 97),
+            ha="left", va="center", fontsize=7, color="#d62728",
+            arrowprops=dict(arrowstyle="-", color="#d62728", lw=0.7),
+        )
+    ax.set_xticks(list(x))
+    ax.set_xticklabels(labels)
+    ax.set_ylabel("Share of samples (%)")
+    ax.set_title("Per-sample outcome of entity context")
+    ax.set_ylim(0, 105)
+    ax.legend(frameon=False, fontsize=7, loc="lower right")
+
+
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     fig, ax = plt.subplots(figsize=(6.4, 3.6), dpi=150)
@@ -100,8 +163,20 @@ def main():
     hist_path = OUT_DIR / "delta_wer_histogram.png"
     fig.savefig(hist_path)
 
-    print(f"saved {dose_path.relative_to(REPO_ROOT)} ({dose_path.stat().st_size} bytes)")
-    print(f"saved {hist_path.relative_to(REPO_ROOT)} ({hist_path.stat().st_size} bytes)")
+    fig, ax = plt.subplots(figsize=(6.8, 3.8), dpi=150)
+    render_ci_forest(ax)
+    fig.tight_layout()
+    ci_path = OUT_DIR / "delta_wer_ci.png"
+    fig.savefig(ci_path)
+
+    fig, ax = plt.subplots(figsize=(6.0, 4.0), dpi=150)
+    render_outcome_breakdown(ax)
+    fig.tight_layout()
+    out_path = OUT_DIR / "outcome_breakdown.png"
+    fig.savefig(out_path)
+
+    for path in [dose_path, hist_path, ci_path, out_path]:
+        print(f"saved {path.relative_to(REPO_ROOT)} ({path.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":
